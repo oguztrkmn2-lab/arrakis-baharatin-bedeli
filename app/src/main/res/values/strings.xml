@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Arrakis</string>
+    <string name="loading_game">Arrakis yükleniyor…</string>
+    <string name="error_load_title">Bağlantı veya Yükleme Hatası</string>
+    <string name="error_load_retry">Yeniden Dene</string>
+</resources>

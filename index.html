@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#120d09" />
+  <title>ARRAKIS: Baharatın Bedeli</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231a110a' stroke='%23e6b873' stroke-width='3'/%3E%3Ccircle cx='32' cy='26' r='12' fill='%23ff7b24'/%3E%3Cpath d='M8 46 Q32 32 56 46 L56 56 L8 56 Z' fill='%23c88d4b'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- Global atmospheric grain overlay -->
+    <div class="dust-overlay" aria-hidden="true"></div>
+
+    <!-- Floating Audio Toggle -->
+    <button id="btn-audio-toggle" class="icon-btn audio-toggle" type="button" aria-label="Sesi aç veya kapat" title="Ses">
+      <span id="audio-icon">🔊</span>
+    </button>
+
+    <!-- 1. TITLE SCREEN -->
+    <section id="screen-title" class="screen active" aria-label="Başlangıç Ekranı">
+      <div class="title-sun" aria-hidden="true"></div>
+      <div class="title-dunes" aria-hidden="true"></div>
+      <div class="title-content">
+        <p class="eyebrow">DUNE EVRENİNDEN ESİNLENMİŞTİR</p>
+        <h1 class="game-title">ARRAKIS</h1>
+        <p class="game-subtitle">BAHARATIN BEDELİ</p>
+        <p class="title-tagline">Kum akar, vergi artar, Shai-Hulud bekler.</p>
+        <button id="btn-start-campaign" class="btn btn-primary btn-lg" type="button">
+          SEFERİ BAŞLAT
+        </button>
+        <p id="title-record" class="title-record hidden"></p>
+      </div>
+    </section>
+
+    <!-- 2. HOUSE SELECTION SCREEN -->
+    <section id="screen-house" class="screen" aria-label="Hanedan Seçimi">
+      <header class="screen-header">
+        <p class="eyebrow">BÖLÜM I</p>
+        <h2>HANEDANINI SEÇ</h2>
+        <p class="subtitle">Her hanedan Arrakis'in kumlarına farklı bir denge ve risk getirir.</p>
+      </header>
+      <div id="house-grid" class="card-grid house-grid"></div>
+      <footer class="screen-footer">
+        <button id="btn-back-title" class="btn btn-ghost" type="button">← GERİ</button>
+        <button id="btn-confirm-house" class="btn btn-primary" type="button" disabled>HANEDANI ONAYLA</button>
+      </footer>
+    </section>
+
+    <!-- 3. COMMAND / STRATEGIC MAP SCREEN -->
+    <section id="screen-command" class="screen" aria-label="Komuta Merkezi">
+      <header class="command-topbar">
+        <div class="brand-compact">
+          <span id="cmd-house-badge" class="house-badge">ATREIDES</span>
+          <span id="cmd-turn-label" class="turn-pill">TUR 1</span>
+          <button id="btn-open-trees" class="btn btn-sm btn-secondary btn-trees" type="button">
+            GELİŞTİRME <span id="sp-badge" class="sp-badge hidden">0 YP</span>
+          </button>
+        </div>
+        <div class="resource-bar" role="status" aria-live="polite">
+          <div class="res-item res-spice" title="Baharat">
+            <span class="res-label">BAHARAT</span>
+            <strong id="res-spice">0</strong>
+          </div>
+          <div class="res-item res-solari" title="Solari">
+            <span class="res-label">SOLARİ</span>
+            <strong id="res-solari">0</strong>
+          </div>
+          <div class="res-item res-water" title="Su">
+            <span class="res-label">SU</span>
+            <strong id="res-water">0</strong>
+          </div>
+          <div class="res-item res-fremen" title="Fremen Güveni">
+            <span class="res-label">FREMEN</span>
+            <strong id="res-fremen">0%</strong>
+          </div>
+          <div class="res-item res-tax" title="İmparatorluk Vergisi">
+            <span class="res-label" id="res-tax-label">VERGİ (3T)</span>
+            <strong id="res-tax">0</strong>
+          </div>
+        </div>
+      </header>
+
+      <main class="command-body">
+        <div class="map-panel">
+          <div class="panel-head">
+            <h3>TAKTİK ÇÖL HARİTASI</h3>
+            <span id="harvester-summary" class="muted-chip">Biçerdöver: 1</span>
+          </div>
+          <div id="desert-map" class="desert-map" role="listbox" aria-label="Sektör Haritası">
+            <div class="map-radar-sweep" aria-hidden="true"></div>
+            <svg class="map-rings" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <circle cx="50" cy="50" r="38" />
+              <circle cx="50" cy="50" r="24" />
+              <line x1="12" y1="50" x2="88" y2="50" />
+              <line x1="50" y1="12" x2="50" y2="88" />
+            </svg>
+            <!-- Sector nodes injected by ui.js -->
+          </div>
+        </div>
+
+        <aside class="fleet-panel">
+          <div class="panel-head">
+            <h3>BİÇERDÖVER FİLOSU</h3>
+            <button id="btn-buy-harvester" class="btn btn-sm btn-secondary" type="button">
+              + AL (<span id="harvester-cost">120</span> S)
+            </button>
+          </div>
+          <div id="fleet-list" class="fleet-list"></div>
+          <div class="traits-box">
+            <h4>AKTİF YETENEKLER</h4>
+            <div id="active-traits" class="trait-chips"></div>
+          </div>
+          <div id="command-log" class="command-log" aria-live="polite"></div>
+        </aside>
+      </main>
+
+      <!-- FIXED BOTTOM BRIEFING PANEL -->
+      <footer class="briefing-dock" aria-label="Seçili Plato Brifing Paneli">
+        <div class="briefing-main">
+          <div class="briefing-title-group">
+            <span id="brief-time-badge" class="time-badge">GÜNDÜZ</span>
+            <h4 id="brief-sector-name">Bir plato seçin</h4>
+            <span id="brief-sos-badge" class="sos-badge hidden">⚠ SOS ARIZASI</span>
+            <span id="brief-event-badge" class="event-badge hidden"></span>
+          </div>
+          <div class="briefing-stats">
+            <div class="b-stat">
+              <span>Baharat Zenginliği</span>
+              <strong id="brief-spice">—</strong>
+            </div>
+            <div class="b-stat">
+              <span>Solucan Tehdidi</span>
+              <strong id="brief-threat">—</strong>
+            </div>
+            <div class="b-stat">
+              <span>Zaman Dilimi</span>
+              <strong id="brief-time">—</strong>
+            </div>
+            <div class="b-stat">
+              <span>Su Maliyeti</span>
+              <strong id="brief-water">—</strong>
+            </div>
+          </div>
+        </div>
+        <div class="briefing-actions">
+          <button id="btn-pay-tax" class="btn btn-secondary hidden" type="button">VERGİ ÖDE</button>
+          <button id="btn-deploy-op" class="btn btn-primary" type="button" disabled>SAHAYA İN</button>
+        </div>
+      </footer>
+
+      <!-- TABBED SKILL TREE & HOUSE UPGRADES MODAL -->
+      <div id="modal-trees" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-trees-title">
+        <div class="modal-panel trees-modal">
+          <header class="modal-header">
+            <div class="modal-title-group">
+              <h3 id="modal-trees-title">GELİŞTİRME &amp; YETENEK AĞACI</h3>
+              <span id="modal-sp-label" class="sp-badge modal-sp-label">0 YP</span>
+            </div>
+            <button id="btn-close-trees" class="icon-btn modal-close-btn" type="button" aria-label="Kapat" title="Kapat">✕</button>
+          </header>
+
+          <div class="tree-tabs" role="tablist" aria-label="Geliştirme sekmeleri">
+            <button id="tab-char-skills" class="tree-tab active" type="button" role="tab" aria-selected="true" aria-controls="char-skill-grid">
+              KARAKTER YETENEK AĞACI
+            </button>
+            <button id="tab-house-upgrades" class="tree-tab" type="button" role="tab" aria-selected="false" aria-controls="house-upgrade-grid">
+              HANEDAN &amp; KRALLIK
+            </button>
+          </div>
+
+          <div class="modal-body trees-body">
+            <div id="char-skill-grid" class="tree-grid" role="tabpanel" aria-labelledby="tab-char-skills"></div>
+            <div id="house-upgrade-grid" class="tree-grid hidden" role="tabpanel" aria-labelledby="tab-house-upgrades"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 3D FIELD OPERATION SCREEN -->
+    <section id="screen-ops" class="screen screen-ops" aria-label="3D Saha Operasyonu">
+      <div id="ops-canvas-wrap" class="ops-canvas-wrap"></div>
+
+      <!-- Edge Tension Vignettes -->
+      <div id="ops-danger-vignette" class="ops-fx-layer danger-vignette" aria-hidden="true"></div>
+      <div id="ops-sandwalk-vignette" class="ops-fx-layer sandwalk-vignette" aria-hidden="true"></div>
+
+      <!-- Top HUD -->
+      <header class="ops-hud-top">
+        <div class="hud-card hud-metrics">
+          <div class="hud-metric">
+            <span>BAHARAT</span>
+            <strong id="ops-spice">0</strong>
+          </div>
+          <div class="hud-metric hud-hp">
+            <span>SAĞLIK</span>
+            <strong id="ops-hp">100</strong>
+            <div class="meter-track hp-track">
+              <div id="ops-hp-bar" class="meter-fill hp-fill"></div>
+            </div>
+          </div>
+          <div class="hud-metric">
+            <span>SÜRE</span>
+            <strong id="ops-timer">00:00</strong>
+          </div>
+          <div class="hud-metric">
+            <span>ZEMİN</span>
+            <strong id="ops-surface">KUM</strong>
+          </div>
+        </div>
+
+        <div class="hud-card hud-vibration">
+          <div class="vib-header">
+            <span>SİSMİK TİTREŞİM</span>
+            <strong id="ops-worm-state">SAKİN</strong>
+          </div>
+          <div class="meter-track">
+            <div id="ops-vib-bar" class="meter-fill"></div>
+          </div>
+        </div>
+
+        <div id="ops-objective-card" class="hud-card hud-objective">
+          <span id="ops-obj-label">HEDEF</span>
+          <strong id="ops-obj-text">Baharat topla veya SOS kurtar</strong>
+        </div>
+      </header>
+
+      <!-- 360° Tactical Compass Strip -->
+      <div id="ops-compass" class="ops-compass" aria-hidden="true">
+        <div id="ops-compass-track" class="ops-compass-track"></div>
+        <div class="ops-compass-center"></div>
+      </div>
+
+      <!-- Live Alert Toast -->
+      <div id="ops-alert" class="ops-alert hidden" role="alert"></div>
+
+      <!-- Carryall Extraction Countdown Banner -->
+      <div id="ops-extract-banner" class="ops-extract-banner hidden" role="status" aria-live="assertive"></div>
+
+      <!-- Context Ring Progress -->
+      <div id="ops-progress-pill" class="ops-progress-pill hidden">
+        <span id="ops-progress-label">TOPLANIYOR</span>
+        <div class="meter-track compact">
+          <div id="ops-progress-fill" class="meter-fill spice-fill"></div>
+        </div>
+      </div>
+
+      <!-- Desktop hints -->
+      <div class="ops-desktop-hint">
+        WASD Hareket · Fare Sürükle 360° Kamera · Q Kum Yürüyüşü · E Thumper · G Yetenek · F Tahliye
+      </div>
+
+      <!-- Mobile Touch Layers -->
+      <div id="touch-move-zone" class="touch-move-zone" aria-label="Hareket alanı">
+        <div id="joystick-base" class="joystick-base hidden">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+      <div id="touch-look-zone" class="touch-look-zone" aria-label="Kamera çevirme alanı"></div>
+
+      <!-- Action Buttons (bottom-right, non-overlapping) -->
+      <div class="ops-actions" role="group" aria-label="Saha aksiyonları">
+        <button id="btn-sandwalk" class="action-btn" type="button" aria-pressed="false">
+          <span class="act-key">Q</span>
+          <span class="act-title">Kum Yürüyüşü</span>
+          <span id="sandwalk-state" class="act-sub">KAPALI</span>
+        </button>
+        <button id="btn-thumper" class="action-btn" type="button">
+          <span class="act-key">E</span>
+          <span class="act-title">Thumper</span>
+          <span id="thumper-count" class="act-sub">x2</span>
+        </button>
+        <button id="btn-ability" class="action-btn action-ability" type="button"><span class="act-key">G</span><span id="ability-title" class="act-title">Yetenek</span><span id="ability-state" class="act-sub">HAZIR</span></button>
+        <button id="btn-extract" class="action-btn action-extract" type="button">
+          <span class="act-key">F</span>
+          <span class="act-title">Tahliye</span>
+          <span class="act-sub">ÇIKIŞ</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 5. REWARD / ROGUELIKE CARD SELECTION -->
+    <section id="screen-rewards" class="screen" aria-label="Operasyon Sonu ve Yetenek Seçimi">
+      <div class="rewards-inner">
+        <header class="screen-header">
+          <p id="reward-eyebrow" class="eyebrow">TAHLİYE BAŞARILI</p>
+          <h2 id="reward-title">OPERASYON RAPORU</h2>
+          <p id="reward-summary" class="subtitle"></p>
+        </header>
+        <div id="reward-cards" class="card-grid reward-grid"></div>
+        <footer class="screen-footer">
+          <button id="btn-confirm-reward" class="btn btn-primary btn-lg" type="button" disabled>
+            KARTI ONAYLA &amp; SONRAKİ TURA GEÇ
+          </button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- 6. GAME OVER SCREEN -->
+    <section id="screen-gameover" class="screen" aria-label="Sefer Sona Erdi">
+      <div class="gameover-card">
+        <p class="eyebrow danger">SEFER SONA ERDİ</p>
+        <h2 id="gameover-title">ARRAKIS SENİ YUTTU</h2>
+        <p id="gameover-reason" class="subtitle"></p>
+        <div id="gameover-stats" class="gameover-stats"></div>
+        <button id="btn-restart" class="btn btn-primary btn-lg" type="button">YENİ SEFER</button>
+      </div>
+    </section>
+
+    <!-- 7. VICTORY SCREEN -->
+    <section id="screen-victory" class="screen" aria-label="Zafer Ekranı">
+      <div class="victory-card">
+        <p class="eyebrow victory">ZAFER</p>
+        <h2 id="victory-title">ARRAKIS'IN HÂKİMİ</h2>
+        <p id="victory-summary" class="subtitle"></p>
+        <div id="victory-stats" class="gameover-stats victory-stats"></div>
+        <p id="victory-record" class="victory-record"></p>
+        <div class="victory-actions">
+          <button id="btn-continue-endless" class="btn btn-secondary btn-lg" type="button">SONSUZ SEFERE DEVAM ET</button>
+          <button id="btn-victory-restart" class="btn btn-primary btn-lg" type="button">YENİ SEFER</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="src/ui.js"></script>
+</body>
+</html>
